@@ -1,0 +1,92 @@
+import createHttpError from "http-errors";
+import type { Request, Response } from "express";
+import prisma from "../../prisma/client.ts";
+import type { Prisma } from "../../generated/prisma/client.ts";
+import type {
+  AnnouncementParams,
+  CreateAnnouncementBody,
+  GetAnnouncementsQuery,
+} from "../validators/announcements.validator.ts";
+
+const PER_PAGE = 10;
+
+const userSelect = {
+  select: { id: true, username: true, email: true, name: true },
+};
+
+export const getAllAnnouncements = async (
+  req: Request,
+  res: Response<any, { query: GetAnnouncementsQuery }>,
+) => {
+  const { search, sort = "newest", page = 1 } = res.locals.query;
+
+  const where: Prisma.AnnouncementWhereInput = {};
+
+  if (search) {
+    where.title = {
+      contains: search,
+      mode: "insensitive",
+    };
+  }
+
+  const [announcements, total] = await Promise.all([
+    prisma.announcement.findMany({
+      where,
+      skip: (page - 1) * PER_PAGE,
+      take: PER_PAGE,
+      orderBy: { createdAt: sort === "oldest" ? "asc" : "desc" },
+      include: { user: userSelect },
+    }),
+    prisma.announcement.count({ where }),
+  ]);
+
+  res.status(200).json({
+    data: announcements,
+    pagination: {
+      total,
+      page,
+      totalPages: Math.ceil(total / PER_PAGE),
+      perPage: PER_PAGE,
+    },
+  });
+};
+
+export const getAnnouncementById = async (
+  req: Request<AnnouncementParams>,
+  res: Response,
+) => {
+  const { id } = req.params;
+
+  const announcement = await prisma.announcement.findUnique({
+    where: { id },
+    include: { user: userSelect },
+  });
+
+  if (!announcement) {
+    throw createHttpError(404, "Announcement not found");
+  }
+
+  res.status(200).json(announcement);
+};
+
+export const createAnnouncement = async (
+  req: Request<{}, {}, CreateAnnouncementBody>,
+  res: Response,
+) => {
+  const { title, description, price, category } = req.body;
+
+  const announcement = await prisma.announcement.create({
+    data: {
+      title,
+      description,
+      price,
+      category,
+      user: {
+        connect: { id: Number(req.user!.sub) },
+      },
+    },
+    include: { user: userSelect },
+  });
+
+  res.status(201).json(announcement);
+};
