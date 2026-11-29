@@ -36,6 +36,7 @@ export const getAllAnnouncements = async (
       skip: (page - 1) * PER_PAGE,
       take: PER_PAGE,
       orderBy: { createdAt: sort === "oldest" ? "asc" : "desc" },
+      omit: { userId: true },
       include: { user: userSelect },
     }),
     prisma.announcement.count({ where }),
@@ -60,6 +61,7 @@ export const getAnnouncementById = async (
 
   const announcement = await prisma.announcement.findUnique({
     where: { id },
+    omit: { userId: true },
     include: { user: userSelect },
   });
 
@@ -86,6 +88,7 @@ export const createAnnouncement = async (
         connect: { id: Number(req.user!.sub) },
       },
     },
+    omit: { userId: true },
     include: { user: userSelect },
   });
 
@@ -115,6 +118,7 @@ export const updateAnnouncement = async (
   const updated = await prisma.announcement.update({
     where: { id },
     data: { title, description, price, category },
+    omit: { userId: true },
     include: { user: userSelect },
   });
 
