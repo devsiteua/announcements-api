@@ -6,6 +6,7 @@ import type {
   AnnouncementParams,
   CreateAnnouncementBody,
   GetAnnouncementsQuery,
+  UpdateAnnouncementBody,
 } from "../validators/announcements.validator.ts";
 
 const PER_PAGE = 10;
@@ -89,4 +90,58 @@ export const createAnnouncement = async (
   });
 
   res.status(201).json(announcement);
+};
+
+export const updateAnnouncement = async (
+  req: Request<AnnouncementParams, {}, UpdateAnnouncementBody>,
+  res: Response,
+) => {
+  const { id } = req.params;
+
+  const announcement = await prisma.announcement.findUnique({
+    where: { id },
+  });
+
+  if (!announcement) {
+    throw createHttpError(404, "Announcement not found");
+  }
+
+  if (announcement.userId !== Number(req.user!.sub)) {
+    throw createHttpError(403, "Access denied");
+  }
+
+  const { title, description, price, category } = req.body;
+
+  const updated = await prisma.announcement.update({
+    where: { id },
+    data: { title, description, price, category },
+    include: { user: userSelect },
+  });
+
+  res.status(200).json(updated);
+};
+
+export const deleteAnnouncement = async (
+  req: Request<AnnouncementParams>,
+  res: Response,
+) => {
+  const { id } = req.params;
+
+  const announcement = await prisma.announcement.findUnique({
+    where: { id },
+  });
+
+  if (!announcement) {
+    throw createHttpError(404, "Announcement not found");
+  }
+
+  if (announcement.userId !== Number(req.user!.sub)) {
+    throw createHttpError(403, "Access denied");
+  }
+
+  await prisma.announcement.delete({
+    where: { id },
+  });
+
+  res.status(204).end();
 };

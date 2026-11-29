@@ -11,6 +11,11 @@ export const CreateAnnouncementSchema = z.object({
   category: z.enum(["sale", "service", "job", "other"]),
 });
 
+export const UpdateAnnouncementSchema = CreateAnnouncementSchema.partial().refine(
+  (data) => Object.keys(data).length > 0,
+  { error: "At least one field must be provided" },
+);
+
 export const GetAnnouncementsQuerySchema = z.object({
   search: z.string().optional(),
   sort: z.enum(["newest", "oldest"]).optional(),
@@ -19,4 +24,5 @@ export const GetAnnouncementsQuerySchema = z.object({
 
 export type AnnouncementParams = z.infer<typeof AnnouncementParamsSchema>;
 export type CreateAnnouncementBody = z.infer<typeof CreateAnnouncementSchema>;
+export type UpdateAnnouncementBody = z.infer<typeof UpdateAnnouncementSchema>;
 export type GetAnnouncementsQuery = z.infer<typeof GetAnnouncementsQuerySchema>;
