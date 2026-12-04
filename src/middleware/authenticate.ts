@@ -21,13 +21,20 @@ const authenticate = (
     throw createHttpError(401, "Authentication required");
   }
 
+  let decoded: jwt.JwtPayload;
+
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET!);
-    req.user = decoded as jwt.JwtPayload;
-    next();
+    decoded = jwt.verify(token, process.env.JWT_SECRET!) as jwt.JwtPayload;
   } catch (error) {
     throw createHttpError(401, "Invalid or expired token");
   }
+
+  if (decoded.type !== "access") {
+    throw createHttpError(401, "Invalid or expired token");
+  }
+
+  req.user = decoded;
+  next();
 };
 
 export default authenticate;

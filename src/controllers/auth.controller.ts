@@ -7,13 +7,13 @@ import type { RegisterBody, LoginBody } from "../validators/auth.validator.ts";
 
 const createTokens = async (userId: number) => {
   const accessToken = jwt.sign(
-    { sub: String(userId) },
+    { sub: String(userId), type: "access" },
     process.env.JWT_SECRET!,
     { expiresIn: "15m" },
   );
 
   const refreshToken = jwt.sign(
-    { sub: String(userId) },
+    { sub: String(userId), type: "refresh" },
     process.env.JWT_SECRET!,
     { expiresIn: "7d" },
   );
@@ -112,9 +112,18 @@ export const refresh = async (req: Request, res: Response) => {
     throw createHttpError(401, "Refresh token not provided");
   }
 
+  let payload: jwt.JwtPayload;
+
   try {
-    jwt.verify(refreshToken, process.env.JWT_SECRET!);
+    payload = jwt.verify(
+      refreshToken,
+      process.env.JWT_SECRET!,
+    ) as jwt.JwtPayload;
   } catch (error) {
+    throw createHttpError(401, "Invalid or expired refresh token");
+  }
+
+  if (payload.type !== "refresh") {
     throw createHttpError(401, "Invalid or expired refresh token");
   }
 
