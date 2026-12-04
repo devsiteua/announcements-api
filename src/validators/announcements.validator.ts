@@ -4,7 +4,7 @@ import { registry } from "../openapi.ts";
 export const AnnouncementParamsSchema = registry.register(
   "AnnouncementParams",
   z.object({
-    id: z.coerce.number().int().positive(),
+    id: z.coerce.number().int().positive().max(2147483647),
   }),
 );
 
