@@ -44,7 +44,7 @@ registry.registerPath({
   responses: {
     201: { description: "User registered successfully" },
     409: { description: "Username or email already taken" },
-    422: { description: "Validation error" },
+    400: { description: "Validation error" },
   },
 });
 
@@ -63,7 +63,7 @@ registry.registerPath({
   responses: {
     200: { description: "Login successful" },
     401: { description: "Invalid credentials" },
-    422: { description: "Validation error" },
+    400: { description: "Validation error" },
   },
 });
 

@@ -8,7 +8,7 @@ export const validateBody =
 
     if (!result.success) {
       const flattened = z.flattenError(result.error);
-      return res.status(422).json({
+      return res.status(400).json({
         error: "Validation failed",
         details:
           Object.keys(flattened.fieldErrors).length > 0

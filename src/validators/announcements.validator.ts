@@ -85,7 +85,7 @@ registry.registerPath({
   responses: {
     201: { description: "Announcement created successfully" },
     401: { description: "Authentication required" },
-    422: { description: "Validation error" },
+    400: { description: "Validation error" },
   },
 });
 
@@ -108,7 +108,7 @@ registry.registerPath({
     401: { description: "Authentication required" },
     403: { description: "Access denied" },
     404: { description: "Announcement not found" },
-    422: { description: "Validation error" },
+    400: { description: "Validation error" },
   },
 });
 
