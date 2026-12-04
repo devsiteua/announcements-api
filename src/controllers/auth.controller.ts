@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import createHttpError from "http-errors";
@@ -9,13 +10,13 @@ const createTokens = async (userId: number) => {
   const accessToken = jwt.sign(
     { sub: String(userId), type: "access" },
     process.env.JWT_SECRET!,
-    { expiresIn: "15m" },
+    { expiresIn: "15m", jwtid: randomUUID() },
   );
 
   const refreshToken = jwt.sign(
     { sub: String(userId), type: "refresh" },
     process.env.JWT_SECRET!,
-    { expiresIn: "7d" },
+    { expiresIn: "7d", jwtid: randomUUID() },
   );
 
   await prisma.refreshToken.create({
