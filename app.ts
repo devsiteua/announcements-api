@@ -5,6 +5,9 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import helmet from "helmet";
 import createHttpError from "http-errors";
+import { pinoHttp } from "pino-http";
+
+import logger from "./src/logger.ts";
 
 import { generateOpenApiDocument } from "./src/openapi.ts";
 import authRouter from "./src/routes/auth.routes.ts";
@@ -15,6 +18,7 @@ const app = express();
 const allowedOrigins =
   process.env.ALLOWED_ORIGINS?.split(",").map((origin) => origin.trim()) || [];
 
+app.use(pinoHttp({ logger }));
 app.use(
   cors({
     origin: (origin, callback) => {
@@ -46,7 +50,7 @@ app.use((_req: Request, res: Response) => {
 
 // Error handling middleware
 app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-  console.error(err);
+  logger.error(err);
 
   if (err.type === "entity.parse.failed") {
     return res.status(400).json({
@@ -79,7 +83,7 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
-  console.log(
+  logger.info(
     `Server is running on port ${PORT}: http://localhost:${PORT}/api-docs`,
   );
 });

@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import createHttpError from "http-errors";
 import type { Request, Response } from "express";
 import prisma from "../../prisma/client.ts";
+import logger from "../logger.ts";
 import type { RegisterBody, LoginBody } from "../validators/auth.validator.ts";
 
 const createTokens = async (userId: number) => {
@@ -58,6 +59,8 @@ export const register = async (
 
   const tokens = await createTokens(user.id);
 
+  logger.info({ userId: user.id }, "User registered");
+
   res.status(201).json({
     user: {
       id: user.id,
@@ -78,12 +81,14 @@ export const login = async (req: Request<{}, {}, LoginBody>, res: Response) => {
   });
 
   if (!user) {
+    logger.warn({ username }, "Login failed: unknown username");
     throw createHttpError(401, "Invalid credentials");
   }
 
   const isPasswordValid = await bcrypt.compare(password, user.password);
 
   if (!isPasswordValid) {
+    logger.warn({ userId: user.id }, "Login failed: wrong password");
     throw createHttpError(401, "Invalid credentials");
   }
 
@@ -92,6 +97,8 @@ export const login = async (req: Request<{}, {}, LoginBody>, res: Response) => {
   });
 
   const tokens = await createTokens(user.id);
+
+  logger.info({ userId: user.id }, "User logged in");
 
   res.status(200).json({
     user: {

@@ -1,6 +1,7 @@
 import createHttpError from "http-errors";
 import type { Request, Response } from "express";
 import prisma from "../../prisma/client.ts";
+import logger from "../logger.ts";
 import type { Prisma } from "../../generated/prisma/client.ts";
 import type {
   AnnouncementParams,
@@ -77,6 +78,7 @@ export const createAnnouncement = async (
   res: Response,
 ) => {
   const { title, description, price, category } = req.body;
+  const userId = Number(req.user!.sub);
 
   const announcement = await prisma.announcement.create({
     data: {
@@ -85,12 +87,17 @@ export const createAnnouncement = async (
       price,
       category,
       user: {
-        connect: { id: Number(req.user!.sub) },
+        connect: { id: userId },
       },
     },
     omit: { userId: true },
     include: { user: userSelect },
   });
+
+  logger.info(
+    { userId, announcementId: announcement.id },
+    "Announcement created",
+  );
 
   res.status(201).json(announcement);
 };
