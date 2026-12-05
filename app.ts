@@ -2,6 +2,9 @@ import express from "express";
 import type { NextFunction, Request, Response } from "express";
 import swaggerUi from "swagger-ui-express";
 import cookieParser from "cookie-parser";
+import cors from "cors";
+import helmet from "helmet";
+import createHttpError from "http-errors";
 
 import { generateOpenApiDocument } from "./src/openapi.ts";
 import authRouter from "./src/routes/auth.routes.ts";
@@ -9,6 +12,25 @@ import announcementsRouter from "./src/routes/announcements.routes.ts";
 
 const app = express();
 
+const allowedOrigins =
+  process.env.ALLOWED_ORIGINS?.split(",").map((origin) => origin.trim()) || [];
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(createHttpError(403, "Not allowed by CORS"));
+      }
+    },
+  }),
+);
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+  }),
+);
 app.use(express.json());
 app.use(cookieParser());
 const openApiDocument = generateOpenApiDocument();
