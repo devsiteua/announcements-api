@@ -45,6 +45,7 @@ registry.registerPath({
     201: { description: "User registered successfully" },
     409: { description: "Username or email already taken" },
     400: { description: "Validation error" },
+    429: { description: "Too many requests, please try again later" },
   },
 });
 
@@ -64,6 +65,7 @@ registry.registerPath({
     200: { description: "Login successful" },
     401: { description: "Invalid credentials" },
     400: { description: "Validation error" },
+    429: { description: "Too many requests, please try again later" },
   },
 });
 
@@ -82,6 +84,7 @@ registry.registerPath({
   responses: {
     200: { description: "Tokens refreshed successfully" },
     401: { description: "Invalid or expired refresh token" },
+    429: { description: "Too many requests, please try again later" },
   },
 });
 
@@ -94,6 +97,7 @@ registry.registerPath({
   responses: {
     204: { description: "Logged out successfully" },
     401: { description: "Authentication required" },
+    429: { description: "Too many requests, please try again later" },
   },
 });
 
@@ -106,5 +110,6 @@ registry.registerPath({
   responses: {
     200: { description: "Current user data" },
     401: { description: "Authentication required" },
+    429: { description: "Too many requests, please try again later" },
   },
 });

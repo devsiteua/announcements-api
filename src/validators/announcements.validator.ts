@@ -23,6 +23,17 @@ export const UpdateAnnouncementSchema = registry.register(
   CreateAnnouncementSchema.partial(),
 );
 
+const CreateAnnouncementFormSchema = z.object({
+  ...CreateAnnouncementSchema.shape,
+  image: z.string().optional().openapi({
+    type: "string",
+    format: "binary",
+    description: "Announcement photo (image file, up to 5 MB)",
+  }),
+});
+
+const UpdateAnnouncementFormSchema = CreateAnnouncementFormSchema.partial();
+
 export const GetAnnouncementsQuerySchema = registry.register(
   "GetAnnouncementsQuery",
   z.object({
@@ -71,16 +82,18 @@ registry.registerPath({
   path: "/announcements",
   tags: ["Announcements"],
   summary: "Create new announcement",
+  description:
+    "Accepts multipart/form-data. The image field is optional; the uploaded photo is stored in Cloudinary and its URL is returned in imageUrl (null if no photo).",
   security: [{ bearerAuth: [] }],
   request: {
     body: {
       content: {
-        "application/json": { schema: CreateAnnouncementSchema },
+        "multipart/form-data": { schema: CreateAnnouncementFormSchema },
       },
     },
   },
   responses: {
-    201: { description: "Announcement created successfully" },
+    201: { description: "Announcement created successfully (with imageUrl)" },
     401: { description: "Authentication required" },
     400: { description: "Validation error" },
   },
@@ -91,17 +104,19 @@ registry.registerPath({
   path: "/announcements/{id}",
   tags: ["Announcements"],
   summary: "Update announcement",
+  description:
+    "Accepts multipart/form-data. At least one field or an image must be provided; a new photo replaces imageUrl.",
   security: [{ bearerAuth: [] }],
   request: {
     params: AnnouncementParamsSchema,
     body: {
       content: {
-        "application/json": { schema: UpdateAnnouncementSchema },
+        "multipart/form-data": { schema: UpdateAnnouncementFormSchema },
       },
     },
   },
   responses: {
-    200: { description: "Announcement updated successfully" },
+    200: { description: "Announcement updated successfully (with imageUrl)" },
     401: { description: "Authentication required" },
     403: { description: "Access denied" },
     404: { description: "Announcement not found" },
