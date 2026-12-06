@@ -23,6 +23,11 @@ REST API для дошки оголошень з JWT-автентифікаці�
 | @asteasolutions/zod-to-openapi | Генерація OpenAPI документації  |
 | swagger-ui-express             | Swagger UI                      |
 | dotenv                         | Змінні середовища               |
+| helmet, cors                   | Заголовки безпеки та CORS       |
+| express-rate-limit             | Обмеження запитів до `/auth`    |
+| pino, pino-http                | Логування                       |
+| multer, cloudinary             | Завантаження фото в Cloudinary  |
+| Vitest                         | Тести                           |
 
 ## Встановлення
 
@@ -43,7 +48,13 @@ cp .env.example .env
 ```env
 DATABASE_URL=postgresql://postgres:password@localhost:5432/announcements?schema=public
 JWT_SECRET=your-secret-key-at-least-256-bits-long
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
+ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000
 ```
+
+`ALLOWED_ORIGINS` — список дозволених origins через кому. Адреса самого сервера (Swagger UI, `http://localhost:3000`) теж має бути в списку, бо браузер надсилає `Origin` і з `/api-docs`. Запити без `Origin` (curl, Postman) пропускаються, з недозволеного origin — 403.
 
 4. Застосуйте міграцію:
 
@@ -107,7 +118,16 @@ npm run dev
 | `price`       | число, обов'язкове, > 0                                |
 | `category`    | рядок, обов'язковий: `sale`, `service`, `job`, `other` |
 
-PATCH використовує ті ж правила валідації, але всі поля опціональні (хоча б одне має бути присутнє).
+Запит надсилається як `multipart/form-data` (JSON теж приймається). Фото — необов'язкове поле `image`: лише зображення, до 5 МБ. Файл тимчасово зберігається в `uploads/`, завантажується в Cloudinary і видаляється з диска; в базі зберігається лише `imageUrl` (без фото — `null`).
+
+PATCH використовує ті ж правила валідації, але всі поля опціональні (хоча б одне поле або фото має бути присутнє). Нове фото замінює `imageUrl`.
+
+## Безпека і логування
+
+- `helmet` — безпечні HTTP-заголовки (CSP вимкнено, щоб працював Swagger UI)
+- CORS — лише origins з `ALLOWED_ORIGINS`
+- Rate limiting — не більше 10 запитів з однієї IP за 15 хвилин на всі маршрути `/auth`, далі 429
+- pino — кожен HTTP-запит (pino-http) і події: реєстрація, вхід, створення оголошення, завантаження фото
 
 ## Структура проекту
 
@@ -123,6 +143,8 @@ boilerplate/
 │   │   └── announcements.controller.ts
 │   ├── middleware/
 │   │   ├── authenticate.ts
+│   │   ├── rateLimiter.ts
+│   │   ├── upload.ts
 │   │   └── validate.ts
 │   ├── routes/
 │   │   ├── auth.routes.ts
@@ -130,13 +152,21 @@ boilerplate/
 │   ├── validators/
 │   │   ├── auth.validator.ts
 │   │   └── announcements.validator.ts
+│   ├── utils/
+│   │   └── tokens.ts
+│   ├── cloudinary.ts
+│   ├── logger.ts
 │   └── openapi.ts
+├── tests/
+│   └── auth.test.ts
+├── uploads/
 ├── app.ts
 ├── .env.example
 ├── .env
 ├── package.json
 ├── tsconfig.json
 ├── prisma.config.ts
+├── vitest.config.ts
 └── README.md
 ```
 
@@ -159,6 +189,7 @@ boilerplate/
 | `npm start`               | Запуск у виробничому режимі          |
 | `npm run prisma:migrate`  | Створення та застосування міграцій   |
 | `npm run prisma:generate` | Генерація Prisma Client              |
+| `npm test`                | Запуск тестів (Vitest)               |
 
 ## Документація API
 
@@ -170,7 +201,7 @@ Swagger UI доступний за адресою: http://localhost:3000/api-doc
 
 - `User` — `username` (унікальний), хешований `password`, `email` (унікальний), `name`, `createdAt`
 - `RefreshToken` — `token` (унікальний), зв'язок з `User`
-- `Announcement` — `title`, `description`, `price`, `category`, зв'язок з `User`, `createdAt`, `updatedAt`
+- `Announcement` — `title`, `description`, `price`, `category`, `imageUrl` (опціональний), зв'язок з `User`, `createdAt`, `updatedAt`
 
 ## Ліцензія
 
