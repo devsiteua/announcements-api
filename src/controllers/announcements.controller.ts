@@ -1,6 +1,8 @@
+import fs from "node:fs/promises";
 import createHttpError from "http-errors";
 import type { Request, Response } from "express";
 import prisma from "../../prisma/client.ts";
+import cloudinary from "../cloudinary.ts";
 import logger from "../logger.ts";
 import type { Prisma } from "../../generated/prisma/client.ts";
 import type {
@@ -11,6 +13,18 @@ import type {
 } from "../validators/announcements.validator.ts";
 
 const PER_PAGE = 10;
+
+const uploadToCloudinary = async (file: Express.Multer.File) => {
+  try {
+    const result = await cloudinary.uploader.upload(file.path, {
+      folder: "announcements",
+    });
+
+    return result.secure_url;
+  } finally {
+    await fs.unlink(file.path).catch(() => {});
+  }
+};
 
 const userSelect = {
   select: { id: true, username: true, email: true, name: true },
@@ -80,12 +94,20 @@ export const createAnnouncement = async (
   const { title, description, price, category } = req.body;
   const userId = Number(req.user!.sub);
 
+  let imageUrl: string | null = null;
+
+  if (req.file) {
+    imageUrl = await uploadToCloudinary(req.file);
+    logger.info({ userId }, "Photo uploaded");
+  }
+
   const announcement = await prisma.announcement.create({
     data: {
       title,
       description,
       price,
       category,
+      imageUrl,
       user: {
         connect: { id: userId },
       },
@@ -122,9 +144,26 @@ export const updateAnnouncement = async (
 
   const { title, description, price, category } = req.body;
 
+  if (Object.keys(req.body).length === 0 && !req.file) {
+    return res.status(400).json({
+      error: "Validation failed",
+      details: ["At least one field must be provided"],
+    });
+  }
+
+  let imageUrl: string | undefined;
+
+  if (req.file) {
+    imageUrl = await uploadToCloudinary(req.file);
+    logger.info(
+      { userId: announcement.userId, announcementId: id },
+      "Photo uploaded",
+    );
+  }
+
   const updated = await prisma.announcement.update({
     where: { id },
-    data: { title, description, price, category },
+    data: { title, description, price, category, imageUrl },
     omit: { userId: true },
     include: { user: userSelect },
   });

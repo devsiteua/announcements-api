@@ -6,6 +6,8 @@ import cors from "cors";
 import helmet from "helmet";
 import createHttpError from "http-errors";
 import { pinoHttp } from "pino-http";
+import fs from "node:fs/promises";
+import multer from "multer";
 
 import logger from "./src/logger.ts";
 
@@ -49,8 +51,16 @@ app.use((_req: Request, res: Response) => {
 });
 
 // Error handling middleware
-app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+app.use(async (err: any, req: Request, res: Response, _next: NextFunction) => {
   logger.error(err);
+
+  if (req.file) {
+    await fs.unlink(req.file.path).catch(() => {});
+  }
+
+  if (err instanceof multer.MulterError) {
+    return res.status(400).json({ error: err.message });
+  }
 
   if (err.type === "entity.parse.failed") {
     return res.status(400).json({
